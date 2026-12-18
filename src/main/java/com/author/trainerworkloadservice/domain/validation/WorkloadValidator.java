@@ -28,19 +28,16 @@ public final class WorkloadValidator {
             throw new ValidationException(ACTION_REQUIRED);
         }
         validateUsername(action.trainerUsername());
+        validateTrainerName(action.trainerFirstName(), action.trainerLastName());
 
-        if (isBlank(action.trainerFirstName())) {
-            throw new ValidationException(TRAINER_FIRST_NAME_REQUIRED);
-        }
-        if (isBlank(action.trainerLastName())) {
-            throw new ValidationException(TRAINER_LAST_NAME_REQUIRED);
-        }
         if (action.trainingDate() == null) {
             throw new ValidationException(TRAINING_DATE_REQUIRED);
         }
+
         if (action.trainingDuration() <= MIN_TRAINING_DURATION) {
             throw new ValidationException(TRAINING_DURATION_POSITIVE);
         }
+
         if (action.actionType() == null) {
             throw new ValidationException(ACTION_TYPE_REQUIRED);
         }
@@ -52,10 +49,21 @@ public final class WorkloadValidator {
         }
     }
 
+    public static void validateTrainerName(String firstName, String lastName) {
+        if (isBlank(firstName)) {
+            throw new ValidationException(TRAINER_FIRST_NAME_REQUIRED);
+        }
+
+        if (isBlank(lastName)) {
+            throw new ValidationException(TRAINER_LAST_NAME_REQUIRED);
+        }
+    }
+
     public static void validateYearAndMonth(int year, int month) {
         if (year < MIN_YEAR || year > MAX_YEAR) {
             throw new ValidationException(INVALID_YEAR_TEMPLATE.formatted(MIN_YEAR, MAX_YEAR));
         }
+
         if (month < MIN_MONTH || month > MAX_MONTH) {
             throw new ValidationException(INVALID_MONTH_TEMPLATE.formatted(MIN_MONTH, MAX_MONTH));
         }
