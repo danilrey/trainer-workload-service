@@ -11,12 +11,11 @@ import com.author.trainerworkloadservice.domain.validation.WorkloadValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 @Service
-@Transactional(readOnly = true)
 public class TrainerWorkloadServiceImpl implements TrainerWorkloadService {
     private static final Logger LOG = LoggerFactory.getLogger(TrainerWorkloadServiceImpl.class);
     private static final String TRAINER_WORKLOAD_NOT_FOUND_TEMPLATE = "Trainer workload not found: %s";
@@ -28,7 +27,6 @@ public class TrainerWorkloadServiceImpl implements TrainerWorkloadService {
     }
 
     @Override
-    @Transactional
     public void processWorkload(WorkloadAction action) {
         WorkloadValidator.validateAction(action);
 
@@ -83,6 +81,17 @@ public class TrainerWorkloadServiceImpl implements TrainerWorkloadService {
                 trainerUsername, year, month, duration);
 
         return duration;
+    }
+
+    @Override
+    public List<TrainerWorkload> findByTrainerName(String firstName, String lastName) {
+        WorkloadValidator.validateTrainerName(firstName, lastName);
+        LOG.debug("Searching trainer workloads by firstName={} lastName={}", firstName, lastName);
+
+        List<TrainerWorkload> results = workloadRepository.findByTrainerName(firstName, lastName);
+        LOG.info("Found {} trainer workload(s) for firstName={} lastName={}", results.size(), firstName, lastName);
+
+        return results;
     }
 
     private TrainerWorkload findRequiredWorkload(String trainerUsername) {

@@ -3,97 +3,68 @@ package com.author.trainerworkloadservice.infrastructure.persistence.mapper;
 import com.author.trainerworkloadservice.domain.model.MonthSummary;
 import com.author.trainerworkloadservice.domain.model.TrainerWorkload;
 import com.author.trainerworkloadservice.domain.model.YearSummary;
-import com.author.trainerworkloadservice.infrastructure.persistence.entity.MonthlyWorkloadEntity;
-import com.author.trainerworkloadservice.infrastructure.persistence.entity.TrainerWorkloadEntity;
+import com.author.trainerworkloadservice.infrastructure.persistence.document.TrainerWorkloadDocument;
 
-import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.NavigableMap;
-import java.util.TreeMap;
 
 public final class PersistenceMapper {
+    private static final int ZERO_DURATION = 0;
+
     private PersistenceMapper() {
     }
 
-    public static TrainerWorkload toDomain(TrainerWorkloadEntity entity) {
-        NavigableMap<Integer, NavigableMap<Integer, Integer>> grouped = new TreeMap<>();
-
-        for (MonthlyWorkloadEntity monthly : entity.getMonthlyWorkloads()) {
-            grouped.computeIfAbsent(monthly.getWorkloadYear(), ignored -> new TreeMap<>())
-                    .put(monthly.getWorkloadMonth(), monthly.getTrainingSummaryDuration());
-        }
-
-        List<YearSummary> years = grouped.entrySet().stream()
-                .map(entry -> new YearSummary(
-                        entry.getKey(),
-                        entry.getValue().entrySet().stream()
-                                .map(monthEntry -> new MonthSummary(monthEntry.getKey(), monthEntry.getValue()))
-                                .toList()
-                ))
-                .toList();
+    public static TrainerWorkload toDomain(TrainerWorkloadDocument document) {
+        List<YearSummary> years = document.getYears() == null
+                ? List.of()
+                : document.getYears().stream()
+                        .map(PersistenceMapper::toDomainYear)
+                        .toList();
 
         return new TrainerWorkload(
-                entity.getTrainerUsername(),
-                entity.getTrainerFirstName(),
-                entity.getTrainerLastName(),
-                entity.isTrainerStatus(),
+                document.getTrainerUsername(),
+                document.getTrainerFirstName(),
+                document.getTrainerLastName(),
+                Boolean.TRUE.equals(document.getTrainerStatus()),
                 years
         );
     }
 
-    public static TrainerWorkloadEntity toEntity(TrainerWorkload workload, TrainerWorkloadEntity existing) {
-        TrainerWorkloadEntity entity = existing != null
-                ? existing
-                : new TrainerWorkloadEntity(
-                        workload.getTrainerUsername(),
-                        workload.getTrainerFirstName(),
-                        workload.getTrainerLastName(),
-                        workload.isTrainerStatus()
-                );
+    public static TrainerWorkloadDocument toDocument(TrainerWorkload workload, String existingId) {
+        List<TrainerWorkloadDocument.YearSummary> years = workload.getYears().stream()
+                .map(PersistenceMapper::toDocumentYear)
+                .toList();
 
-        entity.setTrainerFirstName(workload.getTrainerFirstName());
-        entity.setTrainerLastName(workload.getTrainerLastName());
-        entity.setTrainerStatus(workload.isTrainerStatus());
-
-        reconcileMonthlyWorkloads(entity, workload.getYears());
-
-        return entity;
+        return new TrainerWorkloadDocument(
+                existingId,
+                workload.getTrainerUsername(),
+                workload.getTrainerFirstName(),
+                workload.getTrainerLastName(),
+                workload.isTrainerStatus(),
+                years
+        );
     }
 
-    private static void reconcileMonthlyWorkloads(TrainerWorkloadEntity entity, List<YearSummary> years) {
-        Map<YearMonthKey, Integer> desired = new LinkedHashMap<>();
+    private static YearSummary toDomainYear(TrainerWorkloadDocument.YearSummary yearDocument) {
+        List<MonthSummary> months = yearDocument.months().stream()
+                .map(monthDocument -> new MonthSummary(
+                        monthDocument.month(),
+                        monthDocument.trainingSummaryDuration() == null
+                                ? ZERO_DURATION
+                                : monthDocument.trainingSummaryDuration()
+                ))
+                .toList();
 
-        for (YearSummary yearSummary : years) {
-            for (MonthSummary monthSummary : yearSummary.months()) {
-                desired.put(
-                        new YearMonthKey(yearSummary.year(), monthSummary.month()),
+        return new YearSummary(yearDocument.year(), months);
+    }
+
+    private static TrainerWorkloadDocument.YearSummary toDocumentYear(YearSummary yearSummary) {
+        List<TrainerWorkloadDocument.MonthSummary> months = yearSummary.months().stream()
+                .map(monthSummary -> new TrainerWorkloadDocument.MonthSummary(
+                        monthSummary.month(),
                         monthSummary.trainingSummaryDuration()
-                );
-            }
-        }
+                ))
+                .toList();
 
-        Iterator<MonthlyWorkloadEntity> iterator = entity.getMonthlyWorkloads().iterator();
-        while (iterator.hasNext()) {
-            MonthlyWorkloadEntity current = iterator.next();
-            YearMonthKey key = new YearMonthKey(current.getWorkloadYear(), current.getWorkloadMonth());
-            Integer updatedDuration = desired.remove(key);
-
-            if (updatedDuration == null) {
-                current.setTrainer(null);
-                iterator.remove();
-            } else {
-                current.setTrainingSummaryDuration(updatedDuration);
-            }
-        }
-
-        for (Map.Entry<YearMonthKey, Integer> entry : desired.entrySet()) {
-            YearMonthKey key = entry.getKey();
-            entity.addMonthlyWorkload(new MonthlyWorkloadEntity(key.year(), key.month(), entry.getValue()));
-        }
-    }
-
-    private record YearMonthKey(int year, int month) {
+        return new TrainerWorkloadDocument.YearSummary(yearSummary.year(), months);
     }
 }

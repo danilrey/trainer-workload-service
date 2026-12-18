@@ -37,7 +37,7 @@ public class RestTransactionFilter extends OncePerRequestFilter {
     private static final String EMPTY_QUERY = "";
     private static final JsonMapper JSON_MAPPER = JsonMapper.shared();
     private static final Set<String> SENSITIVE_FIELDS = Set.of("password", "token", "secret");
-    private static final List<String> QUERY_FIELDS = List.of("trainerUsername", "year", "month");
+    private static final List<String> QUERY_FIELDS = List.of("trainerUsername", "firstName", "lastName", "year", "month");
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -87,6 +87,7 @@ public class RestTransactionFilter extends OncePerRequestFilter {
         }
 
         StringBuilder result = new StringBuilder();
+
         for (String field : QUERY_FIELDS) {
             String value = request.getParameter(field);
 
