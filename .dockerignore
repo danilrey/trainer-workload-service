@@ -1,0 +1,28 @@
+# Version control
+.git
+.gitignore
+
+# IDE and local tooling
+.idea
+*.iml
+.vscode
+.agents
+.gemini
+.DS_Store
+Thumbs.db
+
+# Build outputs
+target
+out
+
+# Environment files and secrets
+.env
+.env.*
+
+# Docker and documentation files not needed inside the image build
+Dockerfile
+docker-compose.yml
+docker-compose.*.yml
+compose.yaml
+compose.*.yaml
+*.md
