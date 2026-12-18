@@ -19,7 +19,10 @@ import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 import static com.author.trainerworkloadservice.domain.validation.WorkloadValidator.MAX_MONTH;
 import static com.author.trainerworkloadservice.domain.validation.WorkloadValidator.MAX_YEAR;
@@ -31,12 +34,32 @@ import static com.author.trainerworkloadservice.domain.validation.WorkloadValida
 @Tag(name = "Trainer Workloads", description = "Endpoints for querying trainer monthly training workload")
 @SecurityScheme(name = "bearerAuth", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 public class TrainerWorkloadController {
-    private static final int MAX_USERNAME_LENGTH = 255;
+    private static final int MAX_FIELD_LENGTH = 255;
 
     private final TrainerWorkloadService workloadService;
 
     public TrainerWorkloadController(TrainerWorkloadService workloadService) {
         this.workloadService = workloadService;
+    }
+
+    @GetMapping
+    @Operation(
+            summary = "Search trainer workload summaries by first name and last name",
+            security = @SecurityRequirement(name = "bearerAuth")
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Matching trainer workload summaries retrieved"),
+            @ApiResponse(responseCode = "400", description = "Validation failed"),
+            @ApiResponse(responseCode = "401", description = "Invalid or missing Bearer token")
+    })
+    public List<WorkloadResponses.TrainerWorkloadSummary> searchByTrainerName(
+            @Parameter(description = "Trainer first name", required = true)
+            @RequestParam("firstName") @NotBlank @Size(max = MAX_FIELD_LENGTH) String firstName,
+            @Parameter(description = "Trainer last name", required = true)
+            @RequestParam("lastName") @NotBlank @Size(max = MAX_FIELD_LENGTH) String lastName) {
+        return workloadService.findByTrainerName(firstName, lastName).stream()
+                .map(WorkloadRestMapper::toTrainerWorkloadSummary)
+                .toList();
     }
 
     @GetMapping("/{trainerUsername}")
@@ -52,7 +75,7 @@ public class TrainerWorkloadController {
     })
     public WorkloadResponses.TrainerWorkloadSummary getTrainerWorkload(
             @Parameter(description = "Trainer username", required = true)
-            @PathVariable("trainerUsername") @NotBlank @Size(max = MAX_USERNAME_LENGTH) String trainerUsername) {
+            @PathVariable("trainerUsername") @NotBlank @Size(max = MAX_FIELD_LENGTH) String trainerUsername) {
         TrainerWorkload workload = workloadService.getTrainerWorkload(trainerUsername);
 
         return WorkloadRestMapper.toTrainerWorkloadSummary(workload);
@@ -71,7 +94,7 @@ public class TrainerWorkloadController {
     })
     public WorkloadResponses.MonthlyWorkloadSummary getMonthlyWorkload(
             @Parameter(description = "Trainer username", required = true)
-            @PathVariable("trainerUsername") @NotBlank @Size(max = MAX_USERNAME_LENGTH) String trainerUsername,
+            @PathVariable("trainerUsername") @NotBlank @Size(max = MAX_FIELD_LENGTH) String trainerUsername,
             @Parameter(description = "Calendar year", required = true)
             @PathVariable("year") @Min(MIN_YEAR) @Max(MAX_YEAR) int year,
             @Parameter(description = "Calendar month (1-12)", required = true)
