@@ -27,8 +27,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @ExtendWith(MockitoExtension.class)
 class TrainerWorkloadControllerTest {
+    private static final String WORKLOADS_URL = "/api/workloads";
     private static final String TRAINER_SUMMARY_URL = "/api/workloads/{trainerUsername}";
     private static final String MONTHLY_SUMMARY_URL = "/api/workloads/{trainerUsername}/years/{year}/months/{month}";
+    private static final String FIRST_NAME_PARAM = "firstName";
+    private static final String LAST_NAME_PARAM = "lastName";
+    private static final String BLANK_VALUE = "   ";
     private static final String TRANSACTION_ID = "tx-unit-42";
     private static final String TRAINER_USERNAME = "John.Doe";
     private static final String UNKNOWN_TRAINER = "Unknown.Trainer";
@@ -99,6 +103,31 @@ class TrainerWorkloadControllerTest {
                 .andExpect(jsonPath("$.trainingSummaryDuration").value(DURATION_60));
 
         mockMvc.perform(get(MONTHLY_SUMMARY_URL, TRAINER_USERNAME, YEAR_2026, INVALID_MONTH))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void searchByTrainerNameReturnsMatchingSummariesAndRejectsBlankParams() throws Exception {
+        TrainerWorkload workload = new TrainerWorkload(
+                TRAINER_USERNAME, FIRST_NAME, LAST_NAME, true,
+                List.of(new YearSummary(YEAR_2026, List.of(new MonthSummary(MONTH_JUNE, DURATION_90))))
+        );
+        when(workloadService.findByTrainerName(FIRST_NAME, LAST_NAME)).thenReturn(List.of(workload));
+
+        mockMvc.perform(get(WORKLOADS_URL)
+                        .param(FIRST_NAME_PARAM, FIRST_NAME)
+                        .param(LAST_NAME_PARAM, LAST_NAME)
+                        .header(RestTransactionFilter.TRANSACTION_HEADER, TRANSACTION_ID))
+                .andExpect(status().isOk())
+                .andExpect(header().string(RestTransactionFilter.TRANSACTION_HEADER, TRANSACTION_ID))
+                .andExpect(jsonPath("$[0].trainerUsername").value(TRAINER_USERNAME))
+                .andExpect(jsonPath("$[0].trainerFirstName").value(FIRST_NAME))
+                .andExpect(jsonPath("$[0].trainerLastName").value(LAST_NAME))
+                .andExpect(jsonPath("$[0].trainerStatus").value(true));
+
+        mockMvc.perform(get(WORKLOADS_URL)
+                        .param(FIRST_NAME_PARAM, BLANK_VALUE)
+                        .param(LAST_NAME_PARAM, LAST_NAME))
                 .andExpect(status().isBadRequest());
     }
 }

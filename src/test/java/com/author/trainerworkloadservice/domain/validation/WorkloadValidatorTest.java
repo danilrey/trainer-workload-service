@@ -34,6 +34,7 @@ class WorkloadValidatorTest {
 
         assertDoesNotThrow(() -> WorkloadValidator.validateAction(action));
         assertDoesNotThrow(() -> WorkloadValidator.validateUsername(USERNAME));
+        assertDoesNotThrow(() -> WorkloadValidator.validateTrainerName(FIRST_NAME, LAST_NAME));
         assertDoesNotThrow(() -> WorkloadValidator.validateYearAndMonth(VALID_YEAR, VALID_MONTH));
     }
 
@@ -59,6 +60,8 @@ class WorkloadValidatorTest {
     @Test
     void rejectsInvalidYearAndMonth() {
         assertThrows(ValidationException.class, () -> WorkloadValidator.validateUsername(BLANK));
+        assertThrows(ValidationException.class, () -> WorkloadValidator.validateTrainerName(BLANK, LAST_NAME));
+        assertThrows(ValidationException.class, () -> WorkloadValidator.validateTrainerName(FIRST_NAME, BLANK));
         assertThrows(ValidationException.class,
                 () -> WorkloadValidator.validateYearAndMonth(INVALID_YEAR_LOW, VALID_MONTH));
         assertThrows(ValidationException.class,

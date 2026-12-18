@@ -114,4 +114,18 @@ class TrainerWorkloadServiceImplTest {
         assertThrows(ResourceNotFoundException.class,
                 () -> service.getMonthlyWorkloadDuration(UNKNOWN_USERNAME, YEAR_2026, MONTH_JUNE));
     }
+
+    @Test
+    void searchesWorkloadsByTrainerFirstAndLastName() {
+        TrainerWorkload stored = new TrainerWorkload(
+                USERNAME, FIRST_NAME, LAST_NAME, true,
+                List.of(new YearSummary(YEAR_2026, List.of(new MonthSummary(MONTH_JUNE, DURATION_90))))
+        );
+        when(repository.findByTrainerName(FIRST_NAME, LAST_NAME)).thenReturn(List.of(stored));
+
+        List<TrainerWorkload> results = service.findByTrainerName(FIRST_NAME, LAST_NAME);
+
+        assertEquals(List.of(stored), results);
+        verify(repository).findByTrainerName(FIRST_NAME, LAST_NAME);
+    }
 }
