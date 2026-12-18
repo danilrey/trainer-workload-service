@@ -13,8 +13,10 @@ public final class BearerTokenResolver {
     }
 
     public static Optional<String> resolve(HttpServletRequest request) {
-        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        return resolveHeader(request.getHeader(HttpHeaders.AUTHORIZATION));
+    }
 
+    public static Optional<String> resolveHeader(String header) {
         if (header == null || !header.regionMatches(
                 true,
                 PREFIX_START_INDEX,
