@@ -3,12 +3,10 @@ FROM maven:3.9.9-eclipse-temurin-17-alpine AS builder
 
 WORKDIR /build
 
-# Cache Maven dependencies before copying application sources
 COPY pom.xml .
-RUN mvn dependency:go-offline -B
-
 COPY src ./src
-RUN mvn package -DskipTests -B && cp target/trainer-workload-service-*.jar /build/app.jar
+RUN --mount=type=cache,target=/root/.m2 \
+    mvn package -DskipTests -B && cp target/trainer-workload-service-*.jar /build/app.jar
 
 # Stage 2: Minimal JRE runtime image
 FROM eclipse-temurin:17-jre-alpine
